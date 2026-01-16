@@ -1,0 +1,19 @@
+
+## 🔧 Instalação e Uso
+
+### Método 1: Execução Direta
+1. Faça download do arquivo `index.html`
+2. Abra em qualquer navegador moderno
+3. Comece a usar imediatamente
+
+### Método 2: Hospedagem Local
+```bash
+# Clone ou baixe os arquivos
+git clone [repositorio-url]
+
+# Navegue até a pasta
+cd ticnes-sistema-expansao
+
+# Instale um servidor local (opcional)
+python3 -m http.server 8000
+# Acesse: http://localhost:8000

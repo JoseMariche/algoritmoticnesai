@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mariche TICNES+AI - Sistema de Expansão de Centros</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .dashboard-card {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+        }
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-recomendado { background-color: #d1fae5; color: #065f46; }
+        .status-insuficiente { background-color: #fef3c7; color: #92400e; }
+        .status-atendido { background-color: #e0e7ff; color: #3730a3; }
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .priority-high { background: linear-gradient(90deg, #ef4444, #f97316); }
+        .priority-medium { background: linear-gradient(90deg, #f97316, #eab308); }
+        .priority-low { background: linear-gradient(90deg, #eab308, #10b981); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Cabeçalho -->
+        <header class="mb-10">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-bold text-gray-800">
+                        <span class="text-blue-600">TICNES</span> - Sistema de Expansão
+                    </h1>
+                    <p class="text-gray-600 mt-2">Análise Inteligente para Abertura de Novos Centros de Formação</p>
+                </div>
+                <div class="bg-blue-100 p-3 rounded-full">
+                    <span class="text-2xl">📊</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Configurações do Sistema -->
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="dashboard-card bg-white p-6 shadow-md border border-blue-100">
+                <div class="flex items-center mb-4">
+                    <div class="bg-blue-500 text-white p-2 rounded-lg mr-3">
+                        <span>🎯</span>
+                    </div>
+                    <h3 class="font-bold text-gray-700">Configurações do Algoritmo</h3>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Massa Crítica Mínima (MIN_ALUNOS)
+                        </label>
+                        <input type="number" id="minAlunos" min="10" max="200" 
+                               class="w-full border border-gray-300 rounded-lg px-4 py-2" 
+                               value="50">
+                        <p class="text-xs text-gray-500 mt-1">Número mínimo de alunos para justificar novo centro</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Distância Máxima Atendida (km)
+                        </label>
+                        <input type="number" id="distanciaMaxima" min="5" max="50" 
+                               class="w-full border border-gray-300 rounded-lg px-4 py-2" 
+                               value="15">
+                        <p class="text-xs text-gray-500 mt-1">Alunos além desta distância são "procura não atendida"</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-card bg-white p-6 shadow-md border border-blue-100">
+                <div class="flex items-center mb-4">
+                    <div class="bg-green-500 text-white p-2 rounded-lg mr-3">
+                        <span>📍</span>
+                    </div>
+                    <h3 class="font-bold text-gray-700">Centros Existentes</h3>
+                </div>
+                <div class="space-y-2">
+                    <textarea id="centrosExistentes" rows="6" 
+                        class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm"
+                        placeholder="Digite cada centro em uma linha nova (ex: Luanda, Viana, Kilamba...)">Luanda
+Viana
+Kilamba
+Cazenga
+Talatona</textarea>
+                    <p class="text-xs text-gray-500">Lista de localidades onde já existem centros</p>
+                </div>
+            </div>
+
+            <div class="dashboard-card bg-white p-6 shadow-md border border-blue-100">
+                <div class="flex items-center mb-4">
+                    <div class="bg-purple-500 text-white p-2 rounded-lg mr-3">
+                        <span>📈</span>
+                    </div>
+                    <h3 class="font-bold text-gray-700">Estatísticas</h3>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                            <span>Total de Alunos Registados</span>
+                            <span id="totalAlunos" class="font-bold">0</span>
+                        </div>
+                        <div class="progress-bar bg-gray-200">
+                            <div id="progressAlunos" class="h-full bg-blue-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                            <span>Localidades Analisadas</span>
+                            <span id="totalLocalidades" class="font-bold">0</span>
+                        </div>
+                        <div class="progress-bar bg-gray-200">
+                            <div id="progressLocalidades" class="h-full bg-green-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm text-gray-600 mb-1">
+                            <span>Procura Não Atendida</span>
+                            <span id="procuraNaoAtendida" class="font-bold">0</span>
+                        </div>
+                        <div class="progress-bar bg-gray-200">
+                            <div id="progressProcura" class="h-full bg-red-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulário de Registo de Alunos -->
+        <div class="grid md:grid-cols-2 gap-8 mb-10">
+            <div class="dashboard-card bg-gradient-to-br from-blue-50 to-indigo-50 p-6 border border-blue-200">
+                <div class="flex items-center mb-6">
+                    <div class="bg-blue-600 text-white p-2 rounded-lg mr-3">
+                        <span>👤</span>
+                    </div>
+                    <h2 class="text-xl font-bold text-blue-800">Registo de Alunos</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Nome do Aluno
+                        </label>
+                        <input type="text" id="nomeAluno" 
+                               class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ex: João Silva">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Localidade (Cidade/Bairro)
+                        </label>
+                        <input type="text" id="localidadeAluno" 
+                               class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ex: Viana, Luanda, Kilamba...">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Curso de Interesse
+                        </label>
+                        <select id="cursoAluno" 
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Informática">Informática</option>
+                            <option value="Gestão">Gestão</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Design Gráfico">Design Gráfico</option>
+                            <option value="Redes">Redes e Telecomunicações</option>
+                            <option value="Programação">Programação</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Distância até centro atual (km)
+                        </label>
+                        <input type="number" id="distanciaAluno" min="0" max="100" step="0.5"
+                               class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Ex: 12.5" value="10">
+                    </div>
+                    
+                    <div class="flex space-x-4 pt-4">
+                        <button onclick="adicionarAluno()" 
+                                class="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition duration-300">
+                            <span class="mr-2">➕</span> Adicionar Aluno
+                        </button>
+                        <button onclick="adicionarExemplos()" 
+                                class="flex-1 bg-gray-200 text-gray-700 font-semibold py-3 rounded-lg hover:bg-gray-300 transition duration-300">
+                            <span class="mr-2">📋</span> Dados de Exemplo
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Lista de Alunos Registados -->
+            <div class="dashboard-card bg-white p-6 border border-gray-200">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center">
+                        <div class="bg-green-600 text-white p-2 rounded-lg mr-3">
+                            <span>📝</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-800">Alunos Registados</h2>
+                    </div>
+                    <span id="contadorAlunos" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-bold">0</span>
+                </div>
+                
+                <div class="overflow-y-auto max-h-96">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="py-2 px-3 text-left rounded-l-lg">Nome</th>
+                                <th class="py-2 px-3 text-left">Localidade</th>
+                                <th class="py-2 px-3 text-left">Curso</th>
+                                <th class="py-2 px-3 text-left rounded-r-lg">Distância</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaAlunos">
+                            <!-- Dados serão inseridos dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-6 flex space-x-4">
+                    <button onclick="limparAlunos()" 
+                            class="flex-1 bg-red-100 text-red-700 font-semibold py-2 rounded-lg hover:bg-red-200 transition duration-300">
+                        <span class="mr-2">🗑️</span> Limpar Todos
+                    </button>
+                    <button onclick="gerarRelatorio()" 
+                            class="flex-1 bg-gradient-to-r from-green-600 to-emerald-700 text-white font-bold py-3 rounded-lg hover:from-green-700 hover:to-emerald-800 transition duration-300 shadow-md">
+                        <span class="mr-2">📊</span> Gerar Relatório de Expansão
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resultados da Análise -->
+        <div id="resultados" class="hidden">
+            <div class="dashboard-card bg-gradient-to-br from-gray-50 to-blue-50 border-2 border-blue-200 p-8 rounded-2xl mb-8">
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl md:text-3xl font-bold text-blue-900 mb-2">
+                        📊 RELATÓRIO DE EXPANSÃO TICNES
+                    </h2>
+                    <p class="text-gray-600">Análise baseada em dados reais para tomada de decisão estratégica</p>
+                </div>
+                
+                <!-- Sumário Executivo -->
+                <div class="grid md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-4 rounded-xl shadow text-center">
+                        <div class="text-2xl text-blue-600 mb-2">📍</div>
+                        <div class="text-3xl font-bold text-gray-800" id="locRecomendadas">0</div>
+                        <div class="text-sm text-gray-600">Localidades Recomendadas</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow text-center">
+                        <div class="text-2xl text-green-600 mb-2">👥</div>
+                        <div class="text-3xl font-bold text-gray-800" id="alunosAtendidos">0</div>
+                        <div class="text-sm text-gray-600">Alunos a Atender</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow text-center">
+                        <div class="text-2xl text-yellow-600 mb-2">📈</div>
+                        <div class="text-3xl font-bold text-gray-800" id="investimentoPotencial">0</div>
+                        <div class="text-sm text-gray-600">Potencial de Mercado</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow text-center">
+                        <div class="text-2xl text-red-600 mb-2">⚠️</div>
+                        <div class="text-3xl font-bold text-gray-800" id="locInsuficientes">0</div>
+                        <div class="text-sm text-gray-600">Necessitam Mais Dados</div>
+                    </div>
+                </div>
+                
+                <!-- Tabela de Resultados -->
+                <div class="bg-white rounded-xl shadow overflow-hidden">
+                    <div class="px-6 py-4 bg-gray-50 border-b">
+                        <h3 class="font-bold text-gray-800">Análise por Localidade</h3>
+                        <p class="text-sm text-gray-600">Classificação baseada em massa crítica e distância média</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Rank</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Localidade</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Total Alunos</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Média Distância</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Prioridade</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Status</th>
+                                    <th class="py-3 px-4 text-left font-semibold text-gray-700">Recomendação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaResultados" class="divide-y divide-gray-200">
+                                <!-- Resultados serão inseridos aqui -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Insights e Recomendações -->
+                <div id="recomendacoes" class="mt-8 grid md:grid-cols-2 gap-6">
+                    <!-- Recomendações serão geradas dinamicamente -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Dicas -->
+        <div class="mt-8 bg-blue-50 border border-blue-200 rounded-xl p-6">
+            <div class="flex items-start">
+                <div class="bg-blue-100 p-2 rounded-lg mr-4">
+                    <span class="text-xl text-blue-600">💡</span>
+                </div>
+                <div>
+                    <h4 class="font-bold text-blue-800 mb-2">Como Funciona o Sistema:</h4>
+                    <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-700">
+                        <div>
+                            <p class="font-semibold mb-1">1. Normalização de Dados</p>
+                            <p>O sistema trata "Viana", "VIANA" e " viana " como a mesma localidade</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold mb-1">2. Filtro de Massa Crítica</p>
+                            <p>Só sugere abertura se atingir o número mínimo de alunos configurado</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold mb-1">3. Prevenção de Saturação</p>
+                            <p>Verifica se já existe centro na localidade para evitar duplicação</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold mb-1">4. Cálculo de Prioridade</p>
+                            <p>Prioridade = Total de Alunos × Distância Média (quanto maior, mais prioritário)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-10 pt-6 border-t border-gray-200 text-center">
+            <p class="text-gray-600">&copy; 2025 TICNES - Sistema de Suporte à Decisão para Expansão</p>
+                 <p class="text-gray-500 text-sm mt-1">Desenvolvido por Joseph Mariche | Todos os direitos reservados</p>
+            <p class="text-gray-500 text-sm mt-1">Versão 1.0 | Base de dados local (localStorage)</p>
+        </footer>
+    </div>
+
+    <script>
+    // Configurações globais
+    const CONFIG = {
+        minAlunos: 50,
+        distanciaMaxima: 15,
+        centrosExistentes: ['Luanda', 'Viana', 'Kilamba', 'Cazenga', 'Talatona']
+    };
+
+    // Base de dados de alunos (simulando localStorage)
+    let alunos = JSON.parse(localStorage.getItem('ticnes_alunos')) || [];
+
+    // Função para normalizar strings
+    function normalizarString(texto) {
+        return texto.trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    // Função para atualizar estatísticas
+    function atualizarEstatisticas() {
+        document.getElementById('totalAlunos').textContent = alunos.length;
+        document.getElementById('contadorAlunos').textContent = alunos.length;
+        
+        // Atualizar progress bars
+        const progressAlunos = Math.min((alunos.length / 200) * 100, 100);
+        document.getElementById('progressAlunos').style.width = `${progressAlunos}%`;
+        
+        // Contar localidades únicas
+        const localidadesUnicas = new Set(alunos.map(a => normalizarString(a.localidade)));
+        document.getElementById('totalLocalidades').textContent = localidadesUnicas.size;
+        
+        const progressLocalidades = Math.min((localidadesUnicas.size / 20) * 100, 100);
+        document.getElementById('progressLocalidades').style.width = `${progressLocalidades}%`;
+        
+        // Calcular procura não atendida
+        const procuraNaoAtendida = alunos.filter(a => a.distancia > CONFIG.distanciaMaxima).length;
+        document.getElementById('procuraNaoAtendida').textContent = procuraNaoAtendida;
+        
+        const progressProcura = Math.min((procuraNaoAtendida / alunos.length) * 100, 100) || 0;
+        document.getElementById('progressProcura').style.width = `${progressProcura}%`;
+    }
+
+    // Função para adicionar aluno
+    function adicionarAluno() {
+        const nome = document.getElementById('nomeAluno').value.trim();
+        const localidade = document.getElementById('localidadeAluno').value.trim();
+        const curso = document.getElementById('cursoAluno').value;
+        const distancia = parseFloat(document.getElementById('distanciaAluno').value);
+
+        // Validação básica
+        if (!nome || !localidade || !curso || isNaN(distancia)) {
+            alert('Por favor, preencha todos os campos corretamente.');
+            return;
+        }
+
+        // Adicionar aluno à base de dados
+        alunos.push({
+            id: Date.now(),
+            nome: nome,
+            localidade: localidade,
+            curso: curso,
+            distancia: distancia
+        });
+
+        // Salvar no localStorage
+        localStorage.setItem('ticnes_alunos', JSON.stringify(alunos));
+
+        // Atualizar interface
+        atualizarTabelaAlunos();
+        atualizarEstatisticas();
+
+        // Limpar formulário
+        document.getElementById('nomeAluno').value = '';
+        document.getElementById('localidadeAluno').value = '';
+        document.getElementById('distanciaAluno').value = '10';
+    }
+
+    // Função para atualizar tabela de alunos
+    function atualizarTabelaAlunos() {
+        const tbody = document.getElementById('tabelaAlunos');
+        tbody.innerHTML = '';
+
+        alunos.forEach((aluno, index) => {
+            const row = document.createElement('tr');
+            row.className = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+            row.innerHTML = `
+                <td class="py-2 px-3 font-medium">${aluno.nome}</td>
+                <td class="py-2 px-3">${aluno.localidade}</td>
+                <td class="py-2 px-3">${aluno.curso}</td>
+                <td class="py-2 px-3">
+                    <span class="${aluno.distancia > CONFIG.distanciaMaxima ? 'text-red-600 font-bold' : 'text-gray-700'}">
+                        ${aluno.distancia.toFixed(1)} km
+                    </span>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // Função para adicionar dados de exemplo
+    function adicionarExemplos() {
+        const exemplos = [
+            { nome: "Maria Silva", localidade: "Viana", curso: "Informática", distancia: 18.5 },
+            { nome: "João Santos", localidade: "Viana", curso: "Programação", distancia: 20.0 },
+            { nome: "Ana Pereira", localidade: "Viana", curso: "Design Gráfico", distancia: 16.0 },
+            { nome: "Carlos Costa", localidade: "Kilamba", curso: "Gestão", distancia: 12.0 },
+            { nome: "Luísa Fernandes", localidade: "Kilamba", curso: "Marketing", distancia: 13.5 },
+            { nome: "Pedro Alves", localidade: "Sambizanga", curso: "Redes", distancia: 25.0 },
+            { nome: "Sofia Ribeiro", localidade: "Sambizanga", curso: "Informática", distancia: 22.5 },
+            { nome: "Miguel Oliveira", localidade: "Belas", curso: "Programação", distancia: 30.0 },
+            { nome: "Inês Carvalho", localidade: "Belas", curso: "Design Gráfico", distancia: 28.5 },
+            { nome: "Rui Martins", localidade: "Cacuaco", curso: "Gestão", distancia: 35.0 },
+            { nome: "Teresa Lima", localidade: "Cacuaco", curso: "Marketing", distancia: 32.0 },
+            { nome: "Hélder Gomes", localidade: "Luanda", curso: "Redes", distancia: 8.0 },
+            { nome: "Catarina Sousa", localidade: "Luanda", curso: "Informática", distancia: 6.5 }
+        ];
+
+        exemplos.forEach(exemplo => {
+            alunos.push({
+                id: Date.now() + Math.random(),
+                ...exemplo
+            });
+        });
+
+        localStorage.setItem('ticnes_alunos', JSON.stringify(alunos));
+        atualizarTabelaAlunos();
+        atualizarEstatisticas();
+        alert(`${exemplos.length} alunos de exemplo foram adicionados!`);
+    }
+
+    // Função para limpar todos os alunos
+    function limparAlunos() {
+        if (confirm('Tem certeza que deseja remover todos os alunos?')) {
+            alunos = [];
+            localStorage.removeItem('ticnes_alunos');
+            atualizarTabelaAlunos();
+            atualizarEstatisticas();
+            document.getElementById('resultados').classList.add('hidden');
+        }
+    }
+
+    // Função principal de análise
+    function gerarRelatorio() {
+        if (alunos.length === 0) {
+            alert('Adicione pelo menos um aluno para gerar o relatório.');
+            return;
+        }
+
+        // Atualizar configurações
+        CONFIG.minAlunos = parseInt(document.getElementById('minAlunos').value);
+        CONFIG.distanciaMaxima = parseInt(document.getElementById('distanciaMaxima').value);
+        
+        const centrosText = document.getElementById('centrosExistentes').value;
+        CONFIG.centrosExistentes = centrosText.split('\n')
+            .map(c => normalizarString(c))
+            .filter(c => c.trim() !== '');
+
+        // Agrupar alunos por localidade normalizada
+        const dadosPorLocalidade = {};
+
+        alunos.forEach(aluno => {
+            const localidadeNormalizada = normalizarString(aluno.localidade);
+            
+            if (!dadosPorLocalidade[localidadeNormalizada]) {
+                dadosPorLocalidade[localidadeNormalizada] = {
+                    alunos: [],
+                    total: 0,
+                    somaDistancias: 0
+                };
+            }
+
+            dadosPorLocalidade[localidadeNormalizada].alunos.push(aluno);
+            dadosPorLocalidade[localidadeNormalizada].total++;
+            dadosPorLocalidade[localidadeNormalizada].somaDistancias += aluno.distancia;
+        });
+
+        // Processar cada localidade
+        const resultados = [];
+        let locRecomendadas = 0;
+        let locInsuficientes = 0;
+        let alunosAtendidos = 0;
+
+        Object.keys(dadosPorLocalidade).forEach(localidade => {
+            const dados = dadosPorLocalidade[localidade];
+            const mediaDistancia = dados.somaDistancias / dados.total;
+            
+            // Filtrar apenas alunos com distância > limite (procura não atendida)
+            const alunosForaRaio = dados.alunos.filter(a => a.distancia > CONFIG.distanciaMaxima);
+            
+            // Verificar se já existe centro nesta localidade
+            const jaExisteCentro = CONFIG.centrosExistentes.includes(localidade);
+            
+            // Determinar status
+            let status, recomendacao;
+            
+            if (jaExisteCentro) {
+                status = 'Já Atendido';
+                recomendacao = 'Expandir Centro Atual';
+            } else if (alunosForaRaio.length >= CONFIG.minAlunos) {
+                status = 'Recomendado';
+                recomendacao = 'Abrir Novo Centro';
+                locRecomendadas++;
+                alunosAtendidos += alunosForaRaio.length;
+            } else {
+                status = 'Insuficiente';
+                recomendacao = 'Aguardar Mais Dados';
+                locInsuficientes++;
+            }
+
+            // Calcular prioridade
+            const prioridade = dados.total * mediaDistancia;
+
+            resultados.push({
+                localidade: localidade.charAt(0).toUpperCase() + localidade.slice(1),
+                totalAlunos: dados.total,
+                mediaDistancia: mediaDistancia.toFixed(1),
+                alunosForaRaio: alunosForaRaio.length,
+                status: status,
+                recomendacao: recomendacao,
+                prioridade: prioridade
+            });
+        });
+
+        // Ordenar por prioridade (decrescente)
+        resultados.sort((a, b) => b.prioridade - a.prioridade);
+
+        // Gerar tabela de resultados
+        const tbody = document.getElementById('tabelaResultados');
+        tbody.innerHTML = '';
+
+        resultados.forEach((resultado, index) => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50';
+            
+            // Determinar classe de prioridade
+            let prioridadeClass = 'priority-low';
+            if (resultado.prioridade > 500) prioridadeClass = 'priority-high';
+            else if (resultado.prioridade > 200) prioridadeClass = 'priority-medium';
+
+            row.innerHTML = `
+                <td class="py-3 px-4">
+                    <span class="bg-gray-100 text-gray-800 font-bold px-2 py-1 rounded">#${index + 1}</span>
+                </td>
+                <td class="py-3 px-4 font-semibold">${resultado.localidade}</td>
+                <td class="py-3 px-4">
+                    ${resultado.totalAlunos} 
+                    <span class="text-sm text-gray-500">(${resultado.alunosForaRaio} fora do raio)</span>
+                </td>
+                <td class="py-3 px-4">${resultado.mediaDistancia} km</td>
+                <td class="py-3 px-4">
+                    <div class="progress-bar ${prioridadeClass}" title="Prioridade: ${resultado.prioridade.toFixed(1)}"></div>
+                    <div class="text-xs text-gray-500 mt-1">${resultado.prioridade.toFixed(1)} pts</div>
+                </td>
+                <td class="py-3 px-4">
+                    <span class="status-badge status-${resultado.status.toLowerCase().replace(' ', '')}">
+                        ${resultado.status}
+                    </span>
+                </td>
+                <td class="py-3 px-4 font-medium">${resultado.recomendacao}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        // Atualizar estatísticas do relatório
+        document.getElementById('locRecomendadas').textContent = locRecomendadas;
+        document.getElementById('locInsuficientes').textContent = locInsuficientes;
+        document.getElementById('alunosAtendidos').textContent = alunosAtendidos;
+        
+        // Calcular potencial de mercado (simplificado)
+        const potencial = resultados
+            .filter(r => r.status === 'Recomendado')
+            .reduce((sum, r) => sum + r.totalAlunos, 0);
+        document.getElementById('investimentoPotencial').textContent = potencial;
+
+        // Gerar recomendações
+        gerarRecomendacoes(resultados);
+
+        // Mostrar resultados
+        document.getElementById('resultados').classList.remove('hidden');
+        
+        // Rolar para resultados
+        document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Função para gerar recomendações
+    function gerarRecomendacoes(resultados) {
+        const container = document.getElementById('recomendacoes');
+        container.innerHTML = '';
+
+        const recomendados = resultados.filter(r => r.status === 'Recomendado');
+        const insuficientes = resultados.filter(r => r.status === 'Insuficiente');
+        const jaAtendidos = resultados.filter(r => r.status === 'Já Atendido');
+
+        // Card de Ações Prioritárias
+        const card1 = document.createElement('div');
+        card1.className = 'bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200';
+        card1.innerHTML = `
+            <div class="flex items-center mb-4">
+                <div class="bg-green-600 text-white p-2 rounded-lg mr-3">
+                    <span>🚀</span>
+                </div>
+                <h4 class="font-bold text-green-800">Ações Prioritárias</h4>
+            </div>
+            ${recomendados.length > 0 ? 
+                recomendados.slice(0, 3).map(r => 
+                    `<div class="mb-2 p-2 bg-white rounded border">
+                        <div class="font-semibold">📍 ${r.localidade}</div>
+                        <div class="text-sm text-gray-600">${r.totalAlunos} alunos • ${r.mediaDistancia} km média</div>
+                    </div>`
+                ).join('') :
+                '<p class="text-gray-600">Nenhuma localidade atingiu a massa crítica mínima.</p>'
+            }
+        `;
+
+        // Card de Monitorização
+        const card2 = document.createElement('div');
+        card2.className = 'bg-gradient-to-br from-yellow-50 to-amber-50 p-6 rounded-xl border border-yellow-200';
+        card2.innerHTML = `
+            <div class="flex items-center mb-4">
+                <div class="bg-yellow-600 text-white p-2 rounded-lg mr-3">
+                    <span>👁️</span>
+                </div>
+                <h4 class="font-bold text-yellow-800">Necessitam Mais Dados</h4>
+            </div>
+            ${insuficientes.length > 0 ? 
+                insuficientes.slice(0, 3).map(r => 
+                    `<div class="mb-2 p-2 bg-white rounded border">
+                        <div class="font-semibold">📍 ${r.localidade}</div>
+                        <div class="text-sm text-gray-600">Faltam ${CONFIG.minAlunos - r.alunosForaRaio} alunos para atingir massa crítica</div>
+                    </div>`
+                ).join('') :
+                '<p class="text-gray-600">Todas as localidades têm dados suficientes.</p>'
+            }
+        `;
+
+        container.appendChild(card1);
+        container.appendChild(card2);
+    }
+
+    // Inicializar sistema
+    document.addEventListener('DOMContentLoaded', function() {
+        // Carregar configurações salvas
+        const configSalva = JSON.parse(localStorage.getItem('ticnes_config'));
+        if (configSalva) {
+            Object.assign(CONFIG, configSalva);
+            document.getElementById('minAlunos').value = CONFIG.minAlunos;
+            document.getElementById('distanciaMaxima').value = CONFIG.distanciaMaxima;
+            document.getElementById('centrosExistentes').value = CONFIG.centrosExistentes.join('\n');
+        }
+
+        // Inicializar tabela e estatísticas
+        atualizarTabelaAlunos();
+        atualizarEstatisticas();
+
+        // Salvar configurações quando alteradas
+        document.getElementById('minAlunos').addEventListener('change', function() {
+            CONFIG.minAlunos = parseInt(this.value);
+            localStorage.setItem('ticnes_config', JSON.stringify(CONFIG));
+        });
+
+        document.getElementById('distanciaMaxima').addEventListener('change', function() {
+            CONFIG.distanciaMaxima = parseInt(this.value);
+            localStorage.setItem('ticnes_config', JSON.stringify(CONFIG));
+        });
+
+        document.getElementById('centrosExistentes').addEventListener('change', function() {
+            CONFIG.centrosExistentes = this.value.split('\n')
+                .map(c => normalizarString(c))
+                .filter(c => c.trim() !== '');
+            localStorage.setItem('ticnes_config', JSON.stringify(CONFIG));
+        });
+    });
+    </script>
+</body>
+</html>
